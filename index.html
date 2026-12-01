@@ -711,6 +711,7 @@ var L = {
     credit:"بواسطة خالد فهد",
     errDate:"الرجاء التأكد من صحة التاريخ المدخل (اليوم والشهر والسنة).", errOrder:"تاريخ النهاية يجب أن يكون بعد تاريخ البداية.",
     err77Orig:"الرجاء إدخال تاريخ نهاية العقد الأصلي.", err77Amount:"الرجاء إدخال المبلغ المتفق عليه بالعقد.",
+    err77OrigOrder:"تاريخ نهاية العقد الأصلي لا يمكن أن يكون قبل آخر يوم عمل.",
     fillRequired:"تظهر النتيجة تلقائياً بعد تعبئة الخانات المعلّمة بـ *.",
     noteProbation180:"تنبيه: فترة التجربة لا تزيد على 180 يوماً (المادة 53)، والمدة المدخلة أطول من ذلك.",
     articleTextLabel:"نص المادة", articleTextEmpty:"اختر المادة النظامية أعلاه ليظهر نصها هنا.",
@@ -777,6 +778,7 @@ var L = {
     credit:"By Khaled Fahad",
     errDate:"Please check the entered date (day, month and year).", errOrder:"End date must be after start date.",
     err77Orig:"Please enter the original contract end date.", err77Amount:"Please enter the amount agreed in the contract.",
+    err77OrigOrder:"The original contract end date cannot be before the last working day.",
     fillRequired:"The result appears automatically once the fields marked * are filled in.",
     noteProbation180:"Note: the probation period cannot exceed 180 days (Article 53); the period entered is longer.",
     articleTextLabel:"Article text", articleTextEmpty:"Select the article above to view its text here.",
@@ -922,14 +924,27 @@ function valid(y,m,d){var t=new Date(y,m-1,d);return t.getFullYear()===y&&t.getM
 function dim(y,m){return new Date(y,m,0).getDate();}
 function pad(v){return String(v).padStart(2,"0");}
 function fdate(y,m,d){return y&&m&&d?pad(d)+"/"+pad(m)+"/"+y:"—";}
+// A period from a to b, both days included, is counted in whole months from
+// its first day - each month running to the day before the same day-number
+// of the next, whatever the month's length, with a start on the 29th-31st
+// falling back to the last day of a shorter month - and then the days that
+// are actually left over (decision 2026-11-16). Whole months follow the
+// calendar (Article 10); the days are the ones really served (Article 84:
+// "in proportion to what he spent of it"), each worth a thirtieth of a month
+// (Article 2). So a full February or a full 31-day month is one month, the
+// 31st is counted when it falls in the leftover days, and no day is added to
+// a short month. The Ministry of Justice labour calculator counts the same
+// way, and the figures match it to the halala.
+function addMonths(a,m){
+  var mo=a.getMonth()+m, y=a.getFullYear()+Math.floor(mo/12), mm=((mo%12)+12)%12;
+  return new Date(y,mm,Math.min(a.getDate(),dim(y,mm+1)));
+}
 function diff(a,b){
   var e=new Date(b.getFullYear(),b.getMonth(),b.getDate()+1);
-  var years=e.getFullYear()-a.getFullYear();
-  var months=e.getMonth()-a.getMonth();
-  var days=e.getDate()-a.getDate();
-  if(days<0){months-=1;days+=30;}
-  if(months<0){years-=1;months+=12;}
-  return {years:years,months:months,days:days};
+  var m=Math.max((e.getFullYear()-a.getFullYear())*12+(e.getMonth()-a.getMonth()),0);
+  while(m>0 && addMonths(a,m)>e) m--;
+  var days=Math.max(Math.round((e-addMonths(a,m))/86400000),0);
+  return {years:Math.floor(m/12),months:m%12,days:days};
 }
 // GOSI contribution rates step up annually from 1 July 2024 under the
 // amended Social Insurance Law. Each month's deduction is assessed at the
@@ -1042,15 +1057,20 @@ function compute(){
       if(!entered(s.od,s.om,s.oy)) c77Err = "err77Orig";
       else if(!valid(oy,om,od)) c77Err = "errDate";
       else if(datesOk){
-        // Paragraph 2: the wage for the remaining term - the plain gap between
-        // the termination date and the original end date, in months, with the
-        // days counted in 30ths of a month (31/12/2025 to 31/12/2026 is twelve
-        // months). It takes no inclusive-day correction: both ends are dates
-        // of the same kind, so one would cancel the other. An original end
-        // date on or before the termination date leaves no remaining term,
-        // and paragraph 3 still guarantees two months' wage.
-        var remMonths = Math.max((oy-ey)*12 + (om-em) + (od-ed)/30, 0);
-        comp77=Math.max(r2(remMonths*wage), r2(wage*2));
+        // Paragraph 2: the wage for the remaining term, counted the same way
+        // as the service period - from the day after the last working day
+        // through the original end date, in whole months and then the days
+        // left over, each a thirtieth of a month (last day 31/12/2025, term
+        // ending 31/12/2026: twelve months). An original end date before the
+        // last working day cannot be and is an input error (decision
+        // 2026-11-16); on that same day it leaves no remaining term, and
+        // paragraph 3 still guarantees two months' wage.
+        var rS = new Date(ey,em-1,ed+1), rO = new Date(oy,om-1,od), remMonths = 0;
+        if(rO < new Date(ey,em-1,ed)) c77Err = "err77OrigOrder";
+        else{
+          if(rO >= rS){ var rD = diff(rS,rO); remMonths = rD.years*12 + rD.months + rD.days/30; }
+          comp77=Math.max(r2(remMonths*wage), r2(wage*2));
+        }
       }
     }
   }
@@ -1093,11 +1113,18 @@ function compute(){
   lateIns = r2(lateIns);
   // Final partial month runs from day 1 of the end month through the last
   // working day - or from the start date, when the service began in that
-  // same month, since nothing was worked before it. No clamping: a 31st is
-  // genuinely 31 days of work and is paid as such; the reference calculator
-  // does exactly this.
+  // same month, since nothing was worked before it. Under the fixed method
+  // its days are counted like every other period: a whole calendar month,
+  // 28 days or 31, is one month's wage (30 days), and anything short of that
+  // is the days actually worked, at a thirtieth each (decision 2026-11-16;
+  // a full December used to pay 31 thirtieths and a full February 28). The
+  // calendar method divides the days worked by the days that month has.
   var fmFrom = (sy===ey && sm===em) ? sd : 1;
-  var fmDays = s.finalMonthPaid==="no" && datesOk ? ed - fmFrom + 1 : 0;
+  var fmDays = 0;
+  if(s.finalMonthPaid==="no" && datesOk){
+    if(s.dailyMethod==="calendar") fmDays = ed - fmFrom + 1;
+    else{ var fD = diff(new Date(ey,em-1,fmFrom),new Date(ey,em-1,ed)); fmDays = fD.months*30 + fD.days; }
+  }
   var fmGross = r2(fmDays * (wage/monthDays));
   // Deduction applies to the narrower insurance-subject wage over those same
   // days, run through the same two-branch rounding as every other deduction,
@@ -1147,12 +1174,13 @@ function compute(){
   // unanswered, it adds nothing.
   if (!s.finalMonthPaid) missing.push("finalMonth");
   // Article 53 caps probation at 180 days; a longer service under that option
-  // is flagged (counted the way the service period is shown, 30-day months).
+  // is flagged (counted the way the service period is shown: 30 for each
+  // whole month, plus the days left over).
   var probationLong = s.article==="53" && datesOk && (dur.years*360 + dur.months*30 + dur.days) > 180;
 
   return {wage:wage,insWage:insWage,rate:rate,curRate:curRate,monthlyIns:monthlyIns,datesOk:datesOk,dur:dur,fy:fy,daily:daily,monthDays:monthDays,
     reward:reward,entitled:entitled,tiered:tiered,comp77:comp77,leaveDays:leaveDays,leaveComp:leaveComp,lateMonths:lateMonths,lateGross:lateGross,
-    lateIns:lateIns,lateGroups:lateGroups,fmDays:fmDays,fmGross:fmGross,fmIns:fmIns,noticeApplies:noticeApplies,noticeDays:noticeDays,noticePay:noticePay,debt:debt,
+    lateIns:lateIns,lateGroups:lateGroups,fmFrom:fmFrom,fmDays:fmDays,fmGross:fmGross,fmIns:fmIns,noticeApplies:noticeApplies,noticeDays:noticeDays,noticePay:noticePay,debt:debt,
     duesTotal:duesTotal,deductTotal:deductTotal,total:total,ruleKey:ruleKey,needsParty:needsParty,base84:base84,
     err:err,dateErr:dateErr,c77Err:c77Err,missing:missing,incomplete:missing.length>0,probationLong:probationLong};
 }
@@ -1719,7 +1747,7 @@ function rowHTML(r){
   }
 
   text("tSecDues", La.secDues);
-  var fPeriod = m.fmDays ? La.periodFrom+" "+fdate(+s.ey,+s.em,Math.max(1,+s.ed-m.fmDays+1))+" "+La.periodTo+" "+fdate(+s.ey,+s.em,+s.ed) : "";
+  var fPeriod = m.fmDays ? La.periodFrom+" "+fdate(+s.ey,+s.em,m.fmFrom)+" "+La.periodTo+" "+fdate(+s.ey,+s.em,+s.ed) : "";
   var duesRows=[];
   var tierNames = [La.tier1v, La.tier2v, La.tier3v, La.tier4v], tIdx = tierIndex(m.dur);
   var rewardNote = m.ruleKey==="84" ? La.rule84
