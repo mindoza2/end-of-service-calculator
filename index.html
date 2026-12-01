@@ -1144,7 +1144,28 @@ function compute(){
   // nothing is added.
   var noticeApplies = !!s.article && s.contract==="غير محدد" && s.party==="company" && s.article!=="80" && s.article!=="53";
   var noticeDays = n(s.noticeDays, {max:365});
-  var noticePay = noticeApplies && s.notice==="no" ? r2(noticeDays*wage/monthDays) : 0;
+  // The amount equals the wage "for the period itself" (Article 76), and the
+  // period is the one the notice should have covered: the days before the
+  // termination date (Article 75), here the last noticeDays days through the
+  // last working day. Under the fixed method every day is a thirtieth of the
+  // monthly wage, so 60 days are two months' wage. Under the calendar method
+  // each day is paid at the rate of its own month - the days falling in each
+  // month, over that month's length (decision 2026-12-01; it used to divide
+  // every day by the length of the last month alone).
+  var noticePay = 0, noticeParts = [];
+  if(noticeApplies && s.notice==="no" && noticeDays>0){
+    if(s.dailyMethod==="calendar" && datesOk){
+      var nAcc = 0, nDay = new Date(ey,em-1,ed-noticeDays+1);
+      for(var ni=0; ni<noticeDays; ni++){
+        var nY=nDay.getFullYear(), nM=nDay.getMonth()+1, nL=noticeParts[noticeParts.length-1];
+        if(nL && nL.y===nY && nL.m===nM) nL.days++; else noticeParts.push({y:nY,m:nM,days:1,len:dim(nY,nM)});
+        nDay = new Date(nY,nM-1,nDay.getDate()+1);
+      }
+      for(var nj=0; nj<noticeParts.length; nj++) nAcc += noticeParts[nj].days*wage/noticeParts[nj].len;
+      noticePay = r2(nAcc);
+    }
+    else noticePay = r2(noticeDays*wage/30);
+  }
   // An advance can legitimately exceed the settlement, leaving a negative
   // net - but only within reason. Capping at one million keeps a mistyped
   // figure from turning the report into a nine-figure debt.
@@ -1180,7 +1201,7 @@ function compute(){
 
   return {wage:wage,insWage:insWage,rate:rate,curRate:curRate,monthlyIns:monthlyIns,datesOk:datesOk,dur:dur,fy:fy,daily:daily,monthDays:monthDays,
     reward:reward,entitled:entitled,tiered:tiered,comp77:comp77,leaveDays:leaveDays,leaveComp:leaveComp,lateMonths:lateMonths,lateGross:lateGross,
-    lateIns:lateIns,lateGroups:lateGroups,fmFrom:fmFrom,fmDays:fmDays,fmGross:fmGross,fmIns:fmIns,noticeApplies:noticeApplies,noticeDays:noticeDays,noticePay:noticePay,debt:debt,
+    lateIns:lateIns,lateGroups:lateGroups,fmFrom:fmFrom,fmDays:fmDays,fmGross:fmGross,fmIns:fmIns,noticeApplies:noticeApplies,noticeDays:noticeDays,noticePay:noticePay,noticeParts:noticeParts,debt:debt,
     duesTotal:duesTotal,deductTotal:deductTotal,total:total,ruleKey:ruleKey,needsParty:needsParty,base84:base84,
     err:err,dateErr:dateErr,c77Err:c77Err,missing:missing,incomplete:missing.length>0,probationLong:probationLong};
 }
@@ -1761,7 +1782,10 @@ function rowHTML(r){
   if(m.lateGross>0) duesRows.push({label:La.lateGross, note:mulNote(m.lateMonths, fmt(m.wage)), value:fmt(m.lateGross), rowStyle:rowStyle(), valStyle:valStyle()});
   if(m.fmGross>0) duesRows.push({label:La.finalMonthGross, note:fPeriod, value:fmt(m.fmGross), rowStyle:rowStyle(), valStyle:valStyle()});
   if(m.comp77>0) duesRows.push({label:La.comp77, note: s.c77==="fixed"?La.c77fixed:La.c77auto, value:fmt(m.comp77), rowStyle:rowStyle(), valStyle:valStyle()});
-  if(m.noticePay>0) duesRows.push({label:La.noticePay, note:mulNote(m.noticeDays, fmt(m.wage))+" ÷ "+m.monthDays, value:fmt(m.noticePay), rowStyle:rowStyle(), valStyle:valStyle()});
+  // Calendar method: one term per month the notice period falls in
+  // ("29 × 10,000.00 ÷ 30 + 31 × 10,000.00 ÷ 31"), so the note adds up to the amount.
+  var noticeNote = m.noticeParts.length ? m.noticeParts.map(function(p){ return mulNote(p.days, fmt(m.wage))+" ÷ "+p.len; }).join(" + ") : mulNote(m.noticeDays, fmt(m.wage))+" ÷ 30";
+  if(m.noticePay>0) duesRows.push({label:La.noticePay, note:noticeNote, value:fmt(m.noticePay), rowStyle:rowStyle(), valStyle:valStyle()});
   duesRows.push({label:La.totalDues, note:"", value:fmt(m.duesTotal)+" "+La.currency, rowStyle:rowStyle("sub"), valStyle:valStyle("sub")});
   el("duesRows").innerHTML = duesRows.map(rowHTML).join("");
 
