@@ -939,10 +939,19 @@ function addMonths(a,m){
   var mo=a.getMonth()+m, y=a.getFullYear()+Math.floor(mo/12), mm=((mo%12)+12)%12;
   return new Date(y,mm,Math.min(a.getDate(),dim(y,mm+1)));
 }
+// When the start day does not exist in the month where an anniversary falls
+// (a start on the 31st, a February), that month completes only once its last
+// day has passed: start 31/01, last working day 27/02 is the 28 days actually
+// worked, not a whole month (decision 2026-12-02; the Ministry of Justice
+// labour calculator counts it this way).
+function monthDone(a,m,e){
+  var t=addMonths(a,m);
+  return t.getDate()<a.getDate() ? t<e : t<=e;
+}
 function diff(a,b){
   var e=new Date(b.getFullYear(),b.getMonth(),b.getDate()+1);
   var m=Math.max((e.getFullYear()-a.getFullYear())*12+(e.getMonth()-a.getMonth()),0);
-  while(m>0 && addMonths(a,m)>e) m--;
+  while(m>0 && !monthDone(a,m,e)) m--;
   var days=Math.max(Math.round((e-addMonths(a,m))/86400000),0);
   return {years:Math.floor(m/12),months:m%12,days:days};
 }
