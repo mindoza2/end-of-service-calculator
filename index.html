@@ -510,6 +510,7 @@
                 <div><span class="field-label" id="tFinalMonth"></span><div id="gFinalMonth" style="display:flex;flex-wrap:wrap;gap:7px;"></div></div>
                 <div id="wrapNotice"><span class="field-label" id="tNotice"></span><div id="gNotice" style="display:flex;flex-wrap:wrap;gap:7px;"></div></div>
                 <div id="wrapNoticeDays"><span class="field-label" id="tNoticeDays"></span><div id="gNoticeDays" style="display:flex;flex-wrap:wrap;gap:7px;"></div></div>
+                <label id="wrapNoticeDaysEmp" style="display:block;"><span class="field-label" id="tNoticeDaysEmp"></span><input class="num-input" type="text" inputmode="numeric" autocomplete="off" id="noticeDaysEmp" placeholder="0"></label>
                 <label style="display:block;"><span class="field-label" id="tDebtAmount"></span><input class="num-input" type="text" inputmode="decimal" autocomplete="off" id="debtAmount" placeholder="0.00"></label>
               </div>
             </section>
@@ -652,7 +653,7 @@ var state = {
   sd:"", sm:"", sy:"", ed:"", em:"", ey:"",
   party:"", contract:"", article:"",
   c77:"auto", c77fixed:"", od:"", om:"", oy:"",
-  finalMonthPaid:"", leave:"", late:"", notice:"", noticeDays:"60",
+  finalMonthPaid:"", leave:"", late:"", notice:"", noticeDays:"60", noticeDaysEmp:"",
   debtAmount:"", articleOpen:false
 };
 
@@ -675,7 +676,7 @@ var L = {
     f77Fixed:"المبلغ المتفق بالعقد", f77Orig:"نهاية العقد الأصلي",
     leave:"رصيد الإجازات (يوم)", late:"الرواتب المتأخرة (شهر)",
     finalMonth:"راتب الشهر الأخير", notReceived:"لم يُستلم", received:"استُلم",
-    notice:"إشعار العامل", yes:"تم", no:"لم يتم",
+    notice:"إشعار العامل", noticeEmp:"إشعار المنشأة", noticeDaysEmp:"مدة الإشعار (يوم)", yes:"تم", no:"لم يتم",
     noticeDays:"مدة الإشعار", d30:"30 يوم", d60:"60 يوم",
     debtAmount:"سلفة أو عهدة على الموظف",
     totalLabel:"الإجمالي النهائي المستحق", netFinal:"صافي المستحق نهائياً",
@@ -684,6 +685,7 @@ var L = {
     finalMonthGross:"راتب الأيام الأخيرة", noticePay:"بدل مهلة الإشعار",
     lateInsDeduct:"خصم التأمينات عن الرواتب المتأخرة",
     fmInsDeduct:"خصم التأمينات عن الأيام الأخيرة", debtDeduct:"خصم السلفة / العهدة",
+    comp77Ded:"تعويض المادة 77 للمنشأة", noticeDed:"بدل مهلة الإشعار للمنشأة",
     totalDues:"إجمالي المستحقات", totalDeductions:"إجمالي المستقطعات",
     noDeductions:"لا توجد مستقطعات على هذه التسوية.", notEntitled:"لا تُستحق",
     years:"سنة", months:"شهر", days:"يوم",
@@ -702,7 +704,7 @@ var L = {
     insWageFull:"الأجر الخاضع لخصم التأمينات", netSalary:"الراتب الصافي بعد التأمينات",
     dailyMethodFull:"طريقة احتساب الأجر اليومي", periodFrom:"من", periodTo:"إلى",
     tagFull:"كاملة", tagTiered:"متدرجة", tagNone:"لا مكافأة",
-    note77:"الإنهاء من الموظف عبر المادة 77 — تُحتسب المكافأة وفق تدرّج المادة 85، وقد يستحق صاحب العمل تعويضاً منفصلاً غير محسوب هنا.",
+    note77:"الإنهاء من الموظف عبر المادة 77 — تُحتسب المكافأة وفق تدرّج المادة 85، ويُخصم تعويض المنشأة من المستحقات.",
     note77Limited:"ملاحظة إضافية: العقد محدد المدة، ولصاحب العمل مطالبة منفصلة بتعويض المدة الباقية من العقد (المادة 77) — غير محسوبة هنا.",
     noteNegative:"الصافي سالب — يتبقى مبلغ مستحق عليك للمنشأة بعد التصفية.",
     noteNone:"المادة المختارة تنصّ على عدم استحقاق المكافأة، وتظهر بقية المستحقات فقط.",
@@ -742,7 +744,7 @@ var L = {
     f77Fixed:"Amount agreed in contract", f77Orig:"Original contract end",
     leave:"Leave balance (days)", late:"Late salaries (months)",
     finalMonth:"Final month salary", notReceived:"Not received", received:"Received",
-    notice:"Notice given", yes:"Yes", no:"No",
+    notice:"Notice given", noticeEmp:"Notice given to employer", noticeDaysEmp:"Notice period (days)", yes:"Yes", no:"No",
     noticeDays:"Notice period", d30:"30 days", d60:"60 days",
     debtAmount:"Advance or custody owed",
     totalLabel:"Final net amount due", netFinal:"Final net amount due",
@@ -751,6 +753,7 @@ var L = {
     finalMonthGross:"Final days' salary", noticePay:"Notice period pay",
     lateInsDeduct:"Insurance deduction on late salaries",
     fmInsDeduct:"Insurance deduction on final days", debtDeduct:"Advance / custody deduction",
+    comp77Ded:"Article 77 compensation to employer", noticeDed:"Notice period pay to employer",
     totalDues:"Total dues", totalDeductions:"Total deductions",
     noDeductions:"No deductions apply to this settlement.", notEntitled:"Not entitled",
     years:"Y", months:"M", days:"D",
@@ -769,7 +772,7 @@ var L = {
     insWageFull:"Insurance-subject wage", netSalary:"Net salary after insurance",
     dailyMethodFull:"Daily wage method", periodFrom:"from", periodTo:"to",
     tagFull:"Full", tagTiered:"Tiered", tagNone:"No reward",
-    note77:"Employee-initiated termination via Article 77 — the reward follows the Article 85 tiers, and the employer may separately claim compensation not calculated here.",
+    note77:"Employee-initiated termination via Article 77 — the reward follows the Article 85 tiers, and the employer's compensation is deducted from the dues.",
     note77Limited:"Additional note: the contract is fixed-term, so the employer may separately claim compensation for the remaining term (Article 77) — not calculated here.",
     noteNegative:"The net is negative — a balance remains owed to the employer after settlement.",
     noteNone:"The selected article provides that no reward is due; other entitlements are shown.",
@@ -1041,9 +1044,15 @@ function compute(){
   var base84 = r2(fy<=5 ? 0.5*wage*fy : 0.5*wage*5 + wage*(fy-5));
   var reward = entitled ? (tiered ? r2(base84*tierFrac(dur)) : base84) : 0;
 
-  var comp77=0, c77Err="";
-  var is77Co = s.article==="77" && s.party==="company";
-  if(is77Co){
+  // Article 77 compensation is owed to whichever party was harmed (decision
+  // 2026-12-02): ended by the employer, it is added to the worker's dues;
+  // ended by the worker, the same amount - remaining term, fifteen days a
+  // year, or the sum agreed in the contract, never under two months' wage -
+  // is owed to the employer and deducted from the dues.
+  var comp77=0, comp77Ded=0, c77Err="";
+  var is77 = s.article==="77" && (s.party==="company" || s.party==="employee");
+  var is77Co = is77 && s.party==="company";
+  if(is77){
     if(s.c77==="fixed"){
       comp77 = r2(n(s.c77fixed));
       if(!(comp77>0)) c77Err = "err77Amount";
@@ -1074,6 +1083,7 @@ function compute(){
       }
     }
   }
+  if(is77 && !is77Co){ comp77Ded = comp77; comp77 = 0; }
   var err = dateErr || c77Err;
 
   // Leave balance under the calendar-month method spreads the annual wage
@@ -1143,7 +1153,11 @@ function compute(){
   // article selected the side that ended the contract is not known, so
   // nothing is added.
   var noticeApplies = !!s.article && s.contract==="غير محدد" && s.party==="company" && s.article!=="80" && s.article!=="53";
-  var noticeDays = n(s.noticeDays, {max:365});
+  // Ended by the worker under Article 75 without notice, the worker owes the
+  // employer the wage for the notice period (Article 76), deducted from the
+  // dues; its length is entered by hand (decision 2026-12-02).
+  var noticeOwed = s.article==="75" && s.contract==="غير محدد" && s.party==="employee";
+  var noticeDays = noticeOwed ? n(s.noticeDaysEmp, {max:365}) : n(s.noticeDays, {max:365});
   // The amount equals the wage "for the period itself" (Article 76): the
   // noticeDays days that start the day after the last working day (last day
   // 19/11/2026: the period runs from 20/11/2026; decision 2026-12-02). Under
@@ -1153,7 +1167,7 @@ function compute(){
   // month, over that month's length (decision 2026-12-01; it used to divide
   // every day by the length of the last month alone).
   var noticePay = 0, noticeParts = [];
-  if(noticeApplies && s.notice==="no" && noticeDays>0){
+  if((noticeApplies || noticeOwed) && s.notice==="no" && noticeDays>0){
     if(s.dailyMethod==="calendar" && datesOk){
       var nAcc = 0, nDay = new Date(ey,em-1,ed+1);
       for(var ni=0; ni<noticeDays; ni++){
@@ -1171,8 +1185,10 @@ function compute(){
   // figure from turning the report into a nine-figure debt.
   var debt = r2(n(s.debtAmount, {max:1e6}));
 
+  var noticeDed = 0;
+  if(noticeOwed){ noticeDed = noticePay; noticePay = 0; }
   var duesTotal = r2(reward+leaveComp+lateGross+fmGross+comp77+noticePay);
-  var deductTotal = r2(lateIns+fmIns+debt);
+  var deductTotal = r2(lateIns+fmIns+debt+comp77Ded+noticeDed);
   var total = r2(duesTotal - deductTotal);
   var ruleKey = needsParty ? "waitParty" : !rule ? "waiting" : !entitled ? "none" : tiered ? "85" : "84";
   // Everything the result depends on. Until the last of these is answered no
@@ -1194,13 +1210,14 @@ function compute(){
   // is left to whoever enters the data (decision 2026-11-11). Left
   // unanswered, it adds nothing.
   if (!s.finalMonthPaid) missing.push("finalMonth");
+  if (noticeOwed && s.notice==="no" && !(n(s.noticeDaysEmp)>0)) missing.push("noticeDaysEmp");
   // Article 53 caps probation at 180 days; a longer service under that option
   // is flagged (counted the way the service period is shown: 30 for each
   // whole month, plus the days left over).
   var probationLong = s.article==="53" && datesOk && (dur.years*360 + dur.months*30 + dur.days) > 180;
 
   return {wage:wage,insWage:insWage,rate:rate,curRate:curRate,monthlyIns:monthlyIns,datesOk:datesOk,dur:dur,fy:fy,daily:daily,monthDays:monthDays,
-    reward:reward,entitled:entitled,tiered:tiered,comp77:comp77,leaveDays:leaveDays,leaveComp:leaveComp,lateMonths:lateMonths,lateGross:lateGross,
+    reward:reward,entitled:entitled,tiered:tiered,comp77:comp77,comp77Ded:comp77Ded,noticeOwed:noticeOwed,noticeDed:noticeDed,leaveDays:leaveDays,leaveComp:leaveComp,lateMonths:lateMonths,lateGross:lateGross,
     lateIns:lateIns,lateGroups:lateGroups,fmFrom:fmFrom,fmDays:fmDays,fmGross:fmGross,fmIns:fmIns,noticeApplies:noticeApplies,noticeDays:noticeDays,noticePay:noticePay,noticeParts:noticeParts,debt:debt,
     duesTotal:duesTotal,deductTotal:deductTotal,total:total,ruleKey:ruleKey,needsParty:needsParty,base84:base84,
     err:err,dateErr:dateErr,c77Err:c77Err,missing:missing,incomplete:missing.length>0,probationLong:probationLong};
@@ -1539,7 +1556,7 @@ function render(){
     basisMode === "85"   ? b85 :
     bNone;
 
-  var is77Co = s.article==="77" && s.party==="company";
+  var is77Co = s.article==="77" && (s.party==="company" || s.party==="employee");
   el("wrap77").style.display = is77Co ? "block" : "none";
   text("tSec77", La.sec77);
   text("t77Type", La.t77Type);
@@ -1580,13 +1597,17 @@ function render(){
   // do apply.
   // Shown only where Article 76 can apply (see compute): an unlimited-term
   // contract ended by the employer, outside Articles 80 and 53.
-  var noticeVisible = m.noticeApplies;
+  var noticeVisible = m.noticeApplies || m.noticeOwed;
   el("wrapNotice").style.display = noticeVisible ? "block" : "none";
-  text("tNotice", La.notice);
+  text("tNotice", m.noticeOwed ? La.noticeEmp : La.notice);
   el("tNotice").classList.toggle("is-req", m.missing.indexOf("notice") >= 0);
   el("gNotice").innerHTML = pillHTML("notice","yes",La.yes)+pillHTML("notice","no",La.no);
-  var noticeDaysVisible = noticeVisible && s.notice==="no";
+  var noticeDaysVisible = m.noticeApplies && s.notice==="no";
   el("wrapNoticeDays").style.display = noticeDaysVisible ? "block" : "none";
+  el("wrapNoticeDaysEmp").style.display = (m.noticeOwed && s.notice==="no") ? "block" : "none";
+  text("tNoticeDaysEmp", La.noticeDaysEmp);
+  el("tNoticeDaysEmp").classList.toggle("is-req", m.missing.indexOf("noticeDaysEmp") >= 0);
+  keep("noticeDaysEmp", s.noticeDaysEmp); numField(el("noticeDaysEmp"), "noticeDaysEmp");
   text("tNoticeDays", La.noticeDays);
   el("gNoticeDays").innerHTML = pillHTML("noticeDays","30",La.d30)+pillHTML("noticeDays","60",La.d60);
   text("tDebtAmount", La.debtAmount); keep("debtAmount", s.debtAmount); numField(el("debtAmount"), "debtAmount");
@@ -1600,6 +1621,8 @@ function render(){
     {label:La.noticePay, v:m.noticePay, c:"#6f7b89"},
     {label:La.lateInsDeduct, v:-m.lateIns, c:"var(--minus)"},
     {label:La.fmInsDeduct, v:-m.fmIns, c:"var(--minus)"},
+    {label:La.comp77Ded, v:-m.comp77Ded, c:"var(--minus)"},
+    {label:La.noticeDed, v:-m.noticeDed, c:"var(--minus)"},
     {label:La.debtDeduct, v:-m.debt, c:"var(--minus)"}
   ].filter(function(r){return Math.abs(r.v)>0.004;});
 
@@ -1616,7 +1639,6 @@ function render(){
   var notes=[];
   var via77 = s.article==="77" && s.party==="employee";
   if(via77) notes.push(La.note77);
-  if(via77 && s.contract==="محدد") notes.push(La.note77Limited);
   if(m.probationLong) notes.push(La.noteProbation180);
   if(m.ruleKey==="none") notes.push(s.article==="53" ? La.noteNone53 : La.noteNone);
   if(m.total<0) notes.push(La.noteNegative);
@@ -1697,7 +1719,8 @@ function render(){
       {label:La.dailyMethodFull, value: (s.dailyMethod==="calendar"?La.calendar:La.fixed), sub: La.dailyWageLbl+" "+fmt(m.daily)},
       {label:La.leave, value: n(s.leave, {max:400}), hide: !(n(s.leave, {max:400})>0)},
       {label:La.late, value: m.lateMonths, hide: !(m.lateMonths>0)},
-      {label:La.notice, value: s.notice==="yes"?La.yes:s.notice==="no"?La.no:"—", hide: !m.noticeApplies},
+      {label:m.noticeOwed ? La.noticeEmp : La.notice, value: s.notice==="yes"?La.yes:s.notice==="no"?La.no:"—", hide: !(m.noticeApplies || m.noticeOwed)},
+      {label:La.noticeDaysEmp, value: m.noticeDays, hide: !(m.noticeOwed && s.notice==="no")},
       {label:La.noticeDays, value: s.noticeDays==="30" ? La.d30 : s.noticeDays==="60" ? La.d60 : s.noticeDays, hide: !(m.noticeApplies && s.notice==="no")},
       {label:La.t77Type, value: s.c77==="fixed"?La.c77fixed:La.c77auto, hide: !is77Co},
       {label:La.f77Orig, value: fdate(+s.oy,+s.om,+s.od), hide: !(is77Co && s.c77==="auto" && s.contract==="محدد")}
@@ -1795,6 +1818,8 @@ function rowHTML(r){
   var deductRows=[];
   if(m.lateIns>0) deductRows.push({label:La.lateInsDeduct, note:m.lateGroups.map(function(g){ return mulNote(g.q, fmt(g.a)); }).join(" + "), value:fmt(m.lateIns), rowStyle:rowStyle(), valStyle:valStyle()});
   if(m.fmIns>0) deductRows.push({label:La.fmInsDeduct, note:fPeriod, value:fmt(m.fmIns), rowStyle:rowStyle(), valStyle:valStyle()});
+  if(m.comp77Ded>0) deductRows.push({label:La.comp77Ded, note: s.c77==="fixed"?La.c77fixed:La.c77auto, value:fmt(m.comp77Ded), rowStyle:rowStyle(), valStyle:valStyle()});
+  if(m.noticeDed>0) deductRows.push({label:La.noticeDed, note:noticeNote, value:fmt(m.noticeDed), rowStyle:rowStyle(), valStyle:valStyle()});
   if(m.debt>0) deductRows.push({label:La.debtDeduct, note:"", value:fmt(m.debt), rowStyle:rowStyle(), valStyle:valStyle()});
   if(!deductRows.length) deductRows.push({label:La.noDeductions, note:"", value:"", rowStyle:rowStyle("empty"), valStyle:valStyle()});
   deductRows.push({label:La.totalDeductions, note:"", value:fmt(m.deductTotal)+" "+La.currency, rowStyle:rowStyle("subRed"), valStyle:valStyle("subRed")});
