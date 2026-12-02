@@ -1144,10 +1144,10 @@ function compute(){
   // nothing is added.
   var noticeApplies = !!s.article && s.contract==="غير محدد" && s.party==="company" && s.article!=="80" && s.article!=="53";
   var noticeDays = n(s.noticeDays, {max:365});
-  // The amount equals the wage "for the period itself" (Article 76), and the
-  // period is the one the notice should have covered: the days before the
-  // termination date (Article 75), here the last noticeDays days through the
-  // last working day. Under the fixed method every day is a thirtieth of the
+  // The amount equals the wage "for the period itself" (Article 76): the
+  // noticeDays days that start the day after the last working day (last day
+  // 19/11/2026: the period runs from 20/11/2026; decision 2026-12-02). Under
+  // the fixed method every day is a thirtieth of the
   // monthly wage, so 60 days are two months' wage. Under the calendar method
   // each day is paid at the rate of its own month - the days falling in each
   // month, over that month's length (decision 2026-12-01; it used to divide
@@ -1155,7 +1155,7 @@ function compute(){
   var noticePay = 0, noticeParts = [];
   if(noticeApplies && s.notice==="no" && noticeDays>0){
     if(s.dailyMethod==="calendar" && datesOk){
-      var nAcc = 0, nDay = new Date(ey,em-1,ed-noticeDays+1);
+      var nAcc = 0, nDay = new Date(ey,em-1,ed+1);
       for(var ni=0; ni<noticeDays; ni++){
         var nY=nDay.getFullYear(), nM=nDay.getMonth()+1, nL=noticeParts[noticeParts.length-1];
         if(nL && nL.y===nY && nL.m===nM) nL.days++; else noticeParts.push({y:nY,m:nM,days:1,len:dim(nY,nM)});
@@ -1783,8 +1783,10 @@ function rowHTML(r){
   if(m.fmGross>0) duesRows.push({label:La.finalMonthGross, note:fPeriod, value:fmt(m.fmGross), rowStyle:rowStyle(), valStyle:valStyle()});
   if(m.comp77>0) duesRows.push({label:La.comp77, note: s.c77==="fixed"?La.c77fixed:La.c77auto, value:fmt(m.comp77), rowStyle:rowStyle(), valStyle:valStyle()});
   // Calendar method: one term per month the notice period falls in
-  // ("29 × 10,000.00 ÷ 30 + 31 × 10,000.00 ÷ 31"), so the note adds up to the amount.
-  var noticeNote = m.noticeParts.length ? m.noticeParts.map(function(p){ return mulNote(p.days, fmt(m.wage))+" ÷ "+p.len; }).join(" + ") : mulNote(m.noticeDays, fmt(m.wage))+" ÷ 30";
+  // ("(11 × 10,000.00 ÷ 30) + (31 × 10,000.00 ÷ 31) + ..."), each in its own
+  // brackets, so the note adds up to the amount.
+  var noticeNote = m.noticeParts.length > 1 ? m.noticeParts.map(function(p){ return "("+mulNote(p.days, fmt(m.wage))+" ÷ "+p.len+")"; }).join(" + ")
+    : m.noticeParts.length ? mulNote(m.noticeParts[0].days, fmt(m.wage))+" ÷ "+m.noticeParts[0].len : mulNote(m.noticeDays, fmt(m.wage))+" ÷ 30";
   if(m.noticePay>0) duesRows.push({label:La.noticePay, note:noticeNote, value:fmt(m.noticePay), rowStyle:rowStyle(), valStyle:valStyle()});
   duesRows.push({label:La.totalDues, note:"", value:fmt(m.duesTotal)+" "+La.currency, rowStyle:rowStyle("sub"), valStyle:valStyle("sub")});
   el("duesRows").innerHTML = duesRows.map(rowHTML).join("");
