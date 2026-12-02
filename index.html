@@ -1153,10 +1153,11 @@ function compute(){
   // article selected the side that ended the contract is not known, so
   // nothing is added.
   var noticeApplies = !!s.article && s.contract==="غير محدد" && s.party==="company" && s.article!=="80" && s.article!=="53";
-  // Ended by the worker under Article 75 without notice, the worker owes the
-  // employer the wage for the notice period (Article 76), deducted from the
-  // dues; its length is entered by hand (decision 2026-12-02).
-  var noticeOwed = s.article==="75" && s.contract==="غير محدد" && s.party==="employee";
+  // Ended by the worker under Article 75 or 77 without notice, the worker
+  // owes the employer the wage for the notice period (Article 76), deducted
+  // from the dues - under Article 77 on top of the compensation, as when the
+  // employer ends it; its length is entered by hand (decisions 2026-12-02).
+  var noticeOwed = (s.article==="75" || s.article==="77") && s.contract==="غير محدد" && s.party==="employee";
   var noticeDays = noticeOwed ? n(s.noticeDaysEmp, {max:365}) : n(s.noticeDays, {max:365});
   // The amount equals the wage "for the period itself" (Article 76): the
   // noticeDays days that start the day after the last working day (last day
